@@ -248,10 +248,16 @@ body {
     align-items: end;
     display: flex;
     gap: .5rem;
+    justify-content: flex-end;
+    flex-wrap: wrap;
 }
 
 .stats-filter .form-label {
     margin-bottom: .45rem;
+}
+
+.stats-filter .form-select {
+    min-width: 150px;
 }
 
 .detail-grid {

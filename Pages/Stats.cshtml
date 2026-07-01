@@ -1,4 +1,5 @@
 @page
+@using ToolRequests.Models
 @model ToolRequests.Pages.StatsModel
 @{
     ViewData["Title"] = "Spend Stats";
@@ -10,20 +11,42 @@
         <p>@Model.Role view for @Model.ApproverName. Totals include fully approved requests.</p>
     </div>
     <form method="get" class="stats-filter">
-        <label class="form-label" for="Year">Year</label>
-        <select class="form-select" asp-for="Year" onchange="this.form.submit()">
-            @if (Model.Years.Count == 0)
-            {
-                <option value="@DateTime.Today.Year">@DateTime.Today.Year</option>
-            }
-            else
-            {
-                @foreach (var year in Model.Years)
+        <div>
+            <label class="form-label" for="Period">View</label>
+            <select class="form-select" asp-for="Period" onchange="this.form.submit()">
+                <option value="@SpendPeriodView.Monthly">Monthly</option>
+                <option value="@SpendPeriodView.Yearly">Yearly</option>
+            </select>
+        </div>
+        @if (Model.CanSelectDepartment)
+        {
+            <div>
+                <label class="form-label" for="Department">Department</label>
+                <select class="form-select" asp-for="Department" onchange="this.form.submit()">
+                    <option value="">All departments</option>
+                    @foreach (var department in Model.Departments)
+                    {
+                        <option value="@department">@department</option>
+                    }
+                </select>
+            </div>
+        }
+        <div>
+            <label class="form-label" for="Year">Year</label>
+            <select class="form-select" asp-for="Year" onchange="this.form.submit()">
+                @if (Model.Years.Count == 0)
                 {
-                    <option value="@year">@year</option>
+                    <option value="@DateTime.Today.Year">@DateTime.Today.Year</option>
                 }
-            }
-        </select>
+                else
+                {
+                    @foreach (var year in Model.Years)
+                    {
+                        <option value="@year">@year</option>
+                    }
+                }
+            </select>
+        </div>
     </form>
 </div>
 
@@ -37,14 +60,14 @@
         <strong>@Model.TotalRequests</strong>
     </div>
     <div class="metric-card">
-        <span>Selected year</span>
-        <strong>@Model.Year</strong>
+        <span>Department</span>
+        <strong>@Model.SelectedDepartmentLabel</strong>
     </div>
 </div>
 
 <section class="table-panel">
     <div class="panel-title">
-        <h2>Monthly spend</h2>
+        <h2>@(Model.Period == SpendPeriodView.Yearly ? "Yearly spend" : "Monthly spend")</h2>
     </div>
 
     @if (Model.Summaries.Count == 0)
@@ -57,7 +80,7 @@
             <table class="table align-middle">
                 <thead>
                     <tr>
-                        <th>Month</th>
+                        <th>Period</th>
                         <th>Department</th>
                         <th>Requests</th>
                         <th class="text-end">Amount</th>
@@ -67,7 +90,16 @@
                 @foreach (var summary in Model.Summaries)
                 {
                     <tr>
-                        <td>@System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(summary.Month) @summary.Year</td>
+                        <td>
+                            @if (summary.Month is int month)
+                            {
+                                @System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(month) @summary.Year
+                            }
+                            else
+                            {
+                                @summary.Year
+                            }
+                        </td>
                         <td>@summary.Department</td>
                         <td>@summary.RequestCount</td>
                         <td class="text-end">@summary.TotalAmount.ToString("C")</td>

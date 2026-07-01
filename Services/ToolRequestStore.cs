@@ -60,8 +60,13 @@ public sealed class ToolRequestStore
 
     public bool IsSeniorManagementRequester(string? requesterName)
     {
-        return !string.IsNullOrWhiteSpace(requesterName)
-            && SeniorManagementRequesters.Contains(requesterName);
+        return IsSeniorManagement(requesterName);
+    }
+
+    public bool IsSeniorManagement(string? name)
+    {
+        return !string.IsNullOrWhiteSpace(name)
+            && SeniorManagementRequesters.Contains(name);
     }
 
     public bool RequiresManagerApproval(string? supervisorName)
@@ -231,16 +236,41 @@ public sealed class ToolRequestStore
         }
     }
 
-    public IReadOnlyList<SpendSummary> GetSpendSummary(ApprovalRole role, string approverName, int? year)
+    public IReadOnlyList<SpendSummary> GetSpendSummary(
+        ApprovalRole role,
+        string approverName,
+        int? year,
+        string? department,
+        SpendPeriodView periodView)
     {
         lock (_lock)
         {
             var visibleDepartments = GetVisibleDepartments(role, approverName);
-
-            return _requests
+            var selectedDepartment = string.IsNullOrWhiteSpace(department) ? null : department.Trim();
+            var approvedRequests = _requests
                 .Where(request => request.Status == RequestStatus.Approved)
                 .Where(request => visibleDepartments is null || visibleDepartments.Contains(request.Department))
-                .Where(request => year is null || request.CreatedAt.Year == year)
+                .Where(request => selectedDepartment is null || request.Department.Equals(selectedDepartment, StringComparison.OrdinalIgnoreCase))
+                .Where(request => year is null || request.CreatedAt.Year == year);
+
+            if (periodView == SpendPeriodView.Yearly)
+            {
+                return approvedRequests
+                    .GroupBy(request => new { request.Department, request.CreatedAt.Year })
+                    .Select(group => new SpendSummary
+                    {
+                        Department = group.Key.Department,
+                        Year = group.Key.Year,
+                        Month = null,
+                        TotalAmount = group.Sum(request => request.DollarAmount),
+                        RequestCount = group.Count()
+                    })
+                    .OrderByDescending(summary => summary.Year)
+                    .ThenBy(summary => summary.Department)
+                    .ToList();
+            }
+
+            return approvedRequests
                 .GroupBy(request => new { request.Department, request.CreatedAt.Year, request.CreatedAt.Month })
                 .Select(group => new SpendSummary
                 {
@@ -257,7 +287,7 @@ public sealed class ToolRequestStore
         }
     }
 
-    public IReadOnlyList<int> GetSpendYears(ApprovalRole role, string approverName)
+    public IReadOnlyList<string> GetSpendDepartments(ApprovalRole role, string approverName)
     {
         lock (_lock)
         {
@@ -266,6 +296,24 @@ public sealed class ToolRequestStore
             return _requests
                 .Where(request => request.Status == RequestStatus.Approved)
                 .Where(request => visibleDepartments is null || visibleDepartments.Contains(request.Department))
+                .Select(request => request.Department)
+                .Distinct()
+                .OrderBy(department => department)
+                .ToList();
+        }
+    }
+
+    public IReadOnlyList<int> GetSpendYears(ApprovalRole role, string approverName, string? department = null)
+    {
+        lock (_lock)
+        {
+            var visibleDepartments = GetVisibleDepartments(role, approverName);
+            var selectedDepartment = string.IsNullOrWhiteSpace(department) ? null : department.Trim();
+
+            return _requests
+                .Where(request => request.Status == RequestStatus.Approved)
+                .Where(request => visibleDepartments is null || visibleDepartments.Contains(request.Department))
+                .Where(request => selectedDepartment is null || request.Department.Equals(selectedDepartment, StringComparison.OrdinalIgnoreCase))
                 .Select(request => request.CreatedAt.Year)
                 .Distinct()
                 .OrderByDescending(year => year)
@@ -432,7 +480,7 @@ public sealed class ToolRequestStore
 
     private HashSet<string>? GetVisibleDepartments(ApprovalRole role, string approverName)
     {
-        if (role is ApprovalRole.Operations or ApprovalRole.Maintenance)
+        if (role is ApprovalRole.Operations or ApprovalRole.Maintenance || IsSeniorManagement(approverName))
         {
             return null;
         }
