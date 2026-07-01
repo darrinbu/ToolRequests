@@ -1,0 +1,62 @@
+@page
+@model ToolRequests.Pages.Account.LoginModel
+@{
+    ViewData["Title"] = "Approver Login";
+}
+
+<div class="page-heading">
+    <div>
+        <h1>Approver Login</h1>
+        <p>Choose a supervisor, manager, or maintenance approver. No password required for this prototype.</p>
+    </div>
+</div>
+
+<form method="post" class="form-panel compact-panel">
+    <input type="hidden" asp-for="ReturnUrl" />
+
+    <label class="form-label" asp-for="ApproverName">Approver</label>
+    <input id="approver-search" class="form-control searchable-input" type="search" list="approver-options" placeholder="Search approvers" autocomplete="off" />
+    <input asp-for="ApproverName" type="hidden" />
+    <datalist id="approver-options">
+    @foreach (var approver in Model.Approvers)
+    {
+        <option value="@approver.FullName" label="@($"{approver.Role} - {approver.Department}")"></option>
+    }
+    </datalist>
+    <span asp-validation-for="ApproverName" class="text-danger"></span>
+
+    <div class="form-actions">
+        <a class="btn btn-outline-secondary" asp-page="/Index">Cancel</a>
+        <button class="btn btn-primary" type="submit">Continue</button>
+    </div>
+</form>
+
+@section Scripts {
+    <script>
+        (() => {
+            const search = document.getElementById("approver-search");
+            const approverName = document.getElementById("ApproverName");
+            const approvers = [
+                @foreach (var approver in Model.Approvers)
+                {
+                    <text>{
+                        display: @Json.Serialize($"{approver.FullName} - {approver.Role} - {approver.Department}"),
+                        name: @Json.Serialize(approver.FullName)
+                    },</text>
+                }
+            ];
+
+            function syncApprover() {
+                const value = search.value.trim().toLowerCase();
+                const match = approvers.find(approver =>
+                    approver.name.toLowerCase() === value ||
+                    approver.display.toLowerCase() === value ||
+                    approver.display.toLowerCase().startsWith(`${value} -`));
+                approverName.value = match ? match.name : "";
+            }
+
+            search.addEventListener("input", syncApprover);
+            search.addEventListener("change", syncApprover);
+        })();
+    </script>
+}

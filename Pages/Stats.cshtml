@@ -1,0 +1,80 @@
+@page
+@model ToolRequests.Pages.StatsModel
+@{
+    ViewData["Title"] = "Spend Stats";
+}
+
+<div class="page-heading">
+    <div>
+        <h1>Spend Stats</h1>
+        <p>@Model.Role view for @Model.ApproverName. Totals include fully approved requests.</p>
+    </div>
+    <form method="get" class="stats-filter">
+        <label class="form-label" for="Year">Year</label>
+        <select class="form-select" asp-for="Year" onchange="this.form.submit()">
+            @if (Model.Years.Count == 0)
+            {
+                <option value="@DateTime.Today.Year">@DateTime.Today.Year</option>
+            }
+            else
+            {
+                @foreach (var year in Model.Years)
+                {
+                    <option value="@year">@year</option>
+                }
+            }
+        </select>
+    </form>
+</div>
+
+<div class="metric-grid">
+    <div class="metric-card">
+        <span>Total spend</span>
+        <strong>@Model.TotalSpend.ToString("C")</strong>
+    </div>
+    <div class="metric-card">
+        <span>Approved requests</span>
+        <strong>@Model.TotalRequests</strong>
+    </div>
+    <div class="metric-card">
+        <span>Selected year</span>
+        <strong>@Model.Year</strong>
+    </div>
+</div>
+
+<section class="table-panel">
+    <div class="panel-title">
+        <h2>Monthly spend</h2>
+    </div>
+
+    @if (Model.Summaries.Count == 0)
+    {
+        <p>No approved spend found for this view.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead>
+                    <tr>
+                        <th>Month</th>
+                        <th>Department</th>
+                        <th>Requests</th>
+                        <th class="text-end">Amount</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var summary in Model.Summaries)
+                {
+                    <tr>
+                        <td>@System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(summary.Month) @summary.Year</td>
+                        <td>@summary.Department</td>
+                        <td>@summary.RequestCount</td>
+                        <td class="text-end">@summary.TotalAmount.ToString("C")</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

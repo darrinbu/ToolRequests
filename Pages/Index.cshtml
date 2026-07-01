@@ -1,0 +1,29 @@
+@page
+@model IndexModel
+@{
+    ViewData["Title"] = "Tool Requests";
+}
+
+<section class="home-panel">
+    <div>
+        <h1>Tool Requests</h1>
+        <p>Create a request for tools, attachments, SWP details, and due dates. Approvers can sign in to review the items routed to them.</p>
+    </div>
+    <div class="home-actions">
+        <a class="btn btn-primary btn-lg" asp-page="/Requests/Create">Create request</a>
+        <a class="btn btn-outline-secondary btn-lg" asp-page="/Account/Login">Approver login</a>
+    </div>
+</section>
+
+<section class="entry-grid">
+    <div class="entry-panel">
+        <h2>Requesters</h2>
+        <p>Choose your name or type it in, fill out the request, and submit it to the correct supervisor based on department.</p>
+        <a asp-page="/Requests/Create">Start a request</a>
+    </div>
+    <div class="entry-panel">
+        <h2>Supervisors and managers</h2>
+        <p>Sign in as yourself for the prototype. Supervisors see their assigned approvals, while managers can see the broader request list with their approvals called out.</p>
+        <a asp-page="/Account/Login">Review approvals</a>
+    </div>
+</section>

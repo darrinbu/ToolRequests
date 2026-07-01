@@ -1,0 +1,254 @@
+@page
+@model ToolRequests.Pages.Requests.CreateModel
+@{
+    ViewData["Title"] = "New Tool Request";
+}
+
+<div class="page-heading">
+    <div>
+        <h1>New Tool Request</h1>
+        <p>Capture the request details and route it to the assigned supervisor.</p>
+    </div>
+</div>
+
+@if (!Model.DirectoryStatus.WasSuccessful)
+{
+    <div class="alert alert-warning">
+        @Model.DirectoryStatus.Message
+        @if (Model.DirectoryStatus.LastAttemptAt is not null)
+        {
+            <span> Last attempt: @Model.DirectoryStatus.LastAttemptAt.Value.ToString("MMM d, yyyy h:mm tt").</span>
+        }
+    </div>
+}
+
+<div class="request-create-layout">
+    <form method="post" enctype="multipart/form-data" class="form-panel">
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+        <div class="form-grid">
+            <div>
+                <label asp-for="RequestForm.RequestDate" class="form-label"></label>
+                <input asp-for="RequestForm.RequestDate" class="form-control" type="date" />
+                <span asp-validation-for="RequestForm.RequestDate" class="text-danger"></span>
+            </div>
+            <div>
+                <label class="form-label" for="requester-search">Requested by</label>
+                <input id="requester-search" class="form-control searchable-input" type="search" list="requester-options" placeholder="Search employees" autocomplete="off" />
+                <input asp-for="SelectedRequesterName" type="hidden" />
+                <datalist id="requester-options">
+                @foreach (var requester in Model.Requesters)
+                {
+                    <option value="@requester.FullName" label="@requester.Department"></option>
+                }
+                </datalist>
+                <span asp-validation-for="SelectedRequesterName" class="text-danger"></span>
+                <span asp-validation-for="RequestForm.RequestedBy" class="text-danger"></span>
+            </div>
+            <div>
+                <label asp-for="RequestForm.Department" class="form-label"></label>
+                <input id="department-display" class="form-control" readonly />
+                <input asp-for="RequestForm.Department" type="hidden" />
+                <span asp-validation-for="RequestForm.Department" class="text-danger"></span>
+            </div>
+            <div>
+                <label asp-for="RequestForm.WorkCenterLocation" class="form-label"></label>
+                <input asp-for="RequestForm.WorkCenterLocation" class="form-control" />
+                <span asp-validation-for="RequestForm.WorkCenterLocation" class="text-danger"></span>
+            </div>
+            <div>
+                <label asp-for="RequestForm.Quantity" class="form-label"></label>
+                <input asp-for="RequestForm.Quantity" class="form-control" type="number" min="1" />
+                <span asp-validation-for="RequestForm.Quantity" class="text-danger"></span>
+            </div>
+            <div>
+                <label asp-for="RequestForm.DollarAmount" class="form-label"></label>
+                <input asp-for="RequestForm.DollarAmount" class="form-control" type="number" min="0.01" step="0.01" />
+                <span asp-validation-for="RequestForm.DollarAmount" class="text-danger"></span>
+            </div>
+            <div>
+                <label asp-for="RequestForm.DueDate" class="form-label"></label>
+                <input asp-for="RequestForm.DueDate" class="form-control" type="date" />
+                <span asp-validation-for="RequestForm.DueDate" class="text-danger"></span>
+            </div>
+            <div class="checkbox-line">
+                <input asp-for="RequestForm.IsSwpApplicable" class="form-check-input" />
+                <label asp-for="RequestForm.IsSwpApplicable" class="form-check-label"></label>
+            </div>
+            <div id="swp-number-field">
+                <label asp-for="RequestForm.SwpNumber" class="form-label"></label>
+                <input asp-for="RequestForm.SwpNumber" class="form-control" />
+            </div>
+        </div>
+
+        <div class="mt-3">
+            <label asp-for="RequestForm.ToolDescription" class="form-label"></label>
+            <textarea asp-for="RequestForm.ToolDescription" class="form-control" rows="3"></textarea>
+            <span asp-validation-for="RequestForm.ToolDescription" class="text-danger"></span>
+        </div>
+
+        <div class="mt-3">
+            <label asp-for="RequestForm.Explanation" class="form-label"></label>
+            <textarea asp-for="RequestForm.Explanation" class="form-control" rows="4"></textarea>
+            <span asp-validation-for="RequestForm.Explanation" class="text-danger"></span>
+        </div>
+
+        <div class="mt-3">
+            <label class="form-label" for="Attachments">Attachments <span class="optional-label">optional</span></label>
+            <input asp-for="Attachments" class="form-control" type="file" multiple />
+        </div>
+
+        <div class="form-actions">
+            <a class="btn btn-outline-secondary" asp-page="/Index">Cancel</a>
+            <button class="btn btn-primary" type="submit">Submit request</button>
+        </div>
+    </form>
+
+    <aside class="detail-panel route-preview" aria-live="polite">
+        <h2>Approval preview</h2>
+        <ol class="approval-path">
+            <li>
+                <strong>First approver</strong>
+                <span id="preview-supervisor">Choose a requester</span>
+            </li>
+            <li id="preview-manager-step">
+                <strong>Second approver</strong>
+                <span id="preview-manager">Choose a requester</span>
+            </li>
+            <li id="preview-operations-step" hidden>
+                <strong>Third approver</strong>
+                <span id="preview-operations">@Model.OperationsManagerName</span>
+            </li>
+            <li>
+                <strong>Maintenance purchasing</strong>
+                <span id="preview-maintenance">@Model.MaintenanceManagerName</span>
+            </li>
+        </ol>
+        <p id="preview-note" class="route-preview-note">Operations approval appears for requests over $1,000.</p>
+    </aside>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (() => {
+            const checkbox = document.getElementById("RequestForm_IsSwpApplicable");
+            const field = document.getElementById("swp-number-field");
+            const input = document.getElementById("RequestForm_SwpNumber");
+
+            function syncSwpField() {
+                const applies = checkbox.checked;
+                field.hidden = !applies;
+                if (!applies) {
+                    input.value = "";
+                }
+            }
+
+            checkbox.addEventListener("change", syncSwpField);
+            syncSwpField();
+        })();
+
+        (() => {
+            const search = document.getElementById("requester-search");
+            const selectedRequester = document.getElementById("SelectedRequesterName");
+            const department = document.getElementById("RequestForm_Department");
+            const departmentDisplay = document.getElementById("department-display");
+            const location = document.getElementById("RequestForm_WorkCenterLocation");
+            const amount = document.getElementById("RequestForm_DollarAmount");
+            const supervisorPreview = document.getElementById("preview-supervisor");
+            const managerStep = document.getElementById("preview-manager-step");
+            const managerPreview = document.getElementById("preview-manager");
+            const operationsStep = document.getElementById("preview-operations-step");
+            const operationsPreview = document.getElementById("preview-operations");
+            const maintenancePreview = document.getElementById("preview-maintenance");
+            const previewNote = document.getElementById("preview-note");
+            const requesters = [
+                @foreach (var requester in Model.Requesters)
+                {
+                    <text>{
+                        display: @Json.Serialize($"{requester.FullName} - {requester.Department}"),
+                        name: @Json.Serialize(requester.FullName),
+                        department: @Json.Serialize(requester.Department),
+                        location: @Json.Serialize(requester.WorkCenterLocation),
+                        supervisor: @Json.Serialize(requester.SupervisorName),
+                        manager: @Json.Serialize(requester.ManagerName),
+                        isSeniorManagement: @Json.Serialize(Model.IsSeniorManagementRequester(requester.FullName)),
+                        supervisorIsSeniorManagement: @Json.Serialize(Model.IsSeniorManagementRequester(requester.SupervisorName)),
+                        managerIsSeniorManagement: @Json.Serialize(Model.IsSeniorManagementRequester(requester.ManagerName))
+                    },</text>
+                }
+            ];
+            const operationsManagerName = @Json.Serialize(Model.OperationsManagerName);
+            const maintenanceManagerName = @Json.Serialize(Model.MaintenanceManagerName);
+            const operationsThreshold = @Model.OperationsApprovalThreshold.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            let selectedRequesterMatch = null;
+
+            function syncRequester() {
+                const value = search.value.trim().toLowerCase();
+                const match = requesters.find(requester =>
+                    requester.display.toLowerCase() === value ||
+                    requester.name.toLowerCase() === value ||
+                    requester.display.toLowerCase().startsWith(`${value} -`));
+                if (!match) {
+                    selectedRequesterMatch = null;
+                    selectedRequester.value = "";
+                    department.value = "";
+                    departmentDisplay.value = "";
+                    syncApprovalPreview();
+                    return;
+                }
+
+                selectedRequesterMatch = match;
+                selectedRequester.value = match.name;
+                if (match.department) {
+                    department.value = match.department;
+                    departmentDisplay.value = match.department;
+                }
+
+                if (match.location) {
+                    location.value = match.location;
+                } else if (match.department && !location.value) {
+                    location.value = match.department;
+                }
+
+                syncApprovalPreview();
+            }
+
+            function syncApprovalPreview() {
+                const requester = selectedRequesterMatch;
+                const dollarAmount = Number.parseFloat(amount.value || "0");
+                const needsManager = requester ? !requester.supervisorIsSeniorManagement : true;
+                const needsOperations = dollarAmount > operationsThreshold
+                    && needsManager
+                    && !requester?.isSeniorManagement
+                    && !requester?.managerIsSeniorManagement;
+
+                supervisorPreview.textContent = requester?.supervisor || "Not mapped yet";
+                managerPreview.textContent = requester?.manager || "Not mapped yet";
+                operationsPreview.textContent = operationsManagerName;
+                maintenancePreview.textContent = maintenanceManagerName;
+                managerStep.hidden = requester ? !needsManager : false;
+                operationsStep.hidden = !needsOperations;
+
+                if (!requester) {
+                    previewNote.textContent = "Choose a requester to preview the route.";
+                } else if (!needsManager) {
+                    previewNote.textContent = "The first approver is senior management, so this goes straight to maintenance after approval.";
+                } else if (requester.isSeniorManagement && dollarAmount > operationsThreshold) {
+                    previewNote.textContent = "Senior management requests skip operations approval and go to maintenance after the normal approvers.";
+                } else if (requester.managerIsSeniorManagement && dollarAmount > operationsThreshold) {
+                    previewNote.textContent = "The management approver is senior management, so operations approval is skipped.";
+                } else if (needsOperations) {
+                    previewNote.textContent = "This request is over $1,000, so operations approval is included.";
+                } else {
+                    previewNote.textContent = "Operations approval appears for requests over $1,000.";
+                }
+            }
+
+            search.addEventListener("input", syncRequester);
+            search.addEventListener("change", syncRequester);
+            amount.addEventListener("input", syncApprovalPreview);
+            syncApprovalPreview();
+        })();
+    </script>
+}

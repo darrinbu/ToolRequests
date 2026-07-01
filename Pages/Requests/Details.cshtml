@@ -1,0 +1,87 @@
+@page "{id:int}"
+@model ToolRequests.Pages.Requests.DetailsModel
+@{
+    ViewData["Title"] = $"Request #{Model.RequestItem?.Id}";
+    var request = Model.RequestItem!;
+}
+
+@if (TempData["Message"] is string message)
+{
+    <div class="alert alert-success">@message</div>
+}
+
+@if (TempData["NotificationMessage"] is string notificationMessage)
+{
+    <div class="alert alert-success">@notificationMessage</div>
+}
+
+@if (TempData["NotificationWarning"] is string notificationWarning)
+{
+    <div class="alert alert-warning">@notificationWarning</div>
+}
+
+<div class="page-heading">
+    <div>
+        <h1>Request #@request.Id</h1>
+        <p>@request.ToolDescription</p>
+    </div>
+    <span class="status-pill large">@request.Status</span>
+</div>
+
+<div class="detail-grid">
+    <section class="detail-panel">
+        <h2>Request details</h2>
+        <dl class="details-list">
+            <dt>Date</dt><dd>@request.RequestDate.ToString("MMM d, yyyy")</dd>
+            <dt>Requested by</dt><dd>@request.RequestedBy</dd>
+            <dt>Department</dt><dd>@request.Department</dd>
+            <dt>WorkCenter / Location</dt><dd>@request.WorkCenterLocation</dd>
+            <dt>QTY</dt><dd>@request.Quantity</dd>
+            <dt>Dollar Amount</dt><dd>@request.DollarAmount.ToString("C")</dd>
+            <dt>Due Date</dt><dd>@request.DueDate.ToString("MMM d, yyyy")</dd>
+            <dt>SWP #</dt><dd>@(string.IsNullOrWhiteSpace(request.SwpNumber) ? "None" : request.SwpNumber)</dd>
+            <dt>Applicable for SWP</dt><dd>@(request.IsSwpApplicable ? "Yes" : "No")</dd>
+        </dl>
+        <h3>Description</h3>
+        <p>@request.ToolDescription</p>
+        <h3>Explanation</h3>
+        <p>@request.Explanation</p>
+    </section>
+
+    <section class="detail-panel">
+        <h2>Approval path</h2>
+        @if (!string.IsNullOrWhiteSpace(request.RoutingNote))
+        {
+            <div class="alert alert-warning">@request.RoutingNote</div>
+        }
+        <ol class="approval-path">
+        @foreach (var step in request.ApprovalSteps)
+        {
+            <li>
+                <strong>@step.Role</strong>
+                <span>@step.ApproverName</span>
+                <em>@step.Decision</em>
+                @if (!string.IsNullOrWhiteSpace(step.Notes))
+                {
+                    <p>@step.Notes</p>
+                }
+            </li>
+        }
+        </ol>
+
+        <h2>Attachments</h2>
+        @if (request.Attachments.Count == 0)
+        {
+            <p>No attachments uploaded.</p>
+        }
+        else
+        {
+            <ul class="attachment-list">
+            @foreach (var attachment in request.Attachments)
+            {
+                <li>@attachment.OriginalFileName <span>@(attachment.SizeBytes / 1024 + 1) KB</span></li>
+            }
+            </ul>
+        }
+    </section>
+</div>

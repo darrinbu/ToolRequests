@@ -1,0 +1,57 @@
+@page
+@model ToolRequests.Pages.DirectoryModel
+@{
+    ViewData["Title"] = "Company Directory";
+}
+
+<div class="page-heading">
+    <div>
+        <h1>Company Directory</h1>
+        <p>POC users and department approval routing.</p>
+    </div>
+</div>
+
+<div class="detail-grid">
+    <section class="detail-panel">
+        <h2>Approval routing</h2>
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead>
+                    <tr>
+                        <th>Department</th>
+                        <th>Supervisor</th>
+                        <th>Manager</th>
+                        <th>Operations</th>
+                        <th>Maintenance</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var route in Model.Routes)
+                {
+                    <tr>
+                        <td>@route.Key</td>
+                        <td>@route.Value.Supervisor</td>
+                        <td>@route.Value.Manager</td>
+                        <td>@route.Value.OperationsManager</td>
+                        <td>@route.Value.MaintenanceManager</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="detail-panel">
+        <h2>People</h2>
+        <div class="directory-list">
+        @foreach (var user in Model.Users)
+        {
+            <div>
+                <strong>@user.FullName</strong>
+                <span>@user.Role</span>
+                <em>@user.Department - @user.WorkCenterLocation</em>
+            </div>
+        }
+        </div>
+    </section>
+</div>

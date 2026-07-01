@@ -1,0 +1,59 @@
+@page
+@model ToolRequests.Pages.NotificationsModel
+@{
+    ViewData["Title"] = "Notification Outbox";
+}
+
+<div class="page-heading">
+    <div>
+        <h1>Notification Outbox</h1>
+        <p>Development-mode emails that would be sent to approvers.</p>
+    </div>
+</div>
+
+@if (TempData["Message"] is string statusMessage)
+{
+    <div class="alert alert-success">@statusMessage</div>
+}
+
+@if (TempData["Error"] is string error)
+{
+    <div class="alert alert-danger">@error</div>
+}
+
+<form method="post" asp-page-handler="Test" class="form-panel compact-panel mb-3">
+    <label class="form-label" asp-for="TestToEmail">Send test email</label>
+    <input class="form-control" asp-for="TestToEmail" placeholder="name@tripleerv.com" />
+    <span asp-validation-for="TestToEmail" class="text-danger"></span>
+    <div class="form-actions">
+        <button class="btn btn-primary" type="submit">Send test</button>
+    </div>
+</form>
+
+@if (Model.Messages.Count == 0)
+{
+    <section class="empty-state">
+        <h2>No notifications yet</h2>
+        <p>Submit or approve a request to queue the next approver email.</p>
+    </section>
+}
+else
+{
+    <div class="approval-list">
+    @foreach (var message in Model.Messages)
+    {
+        <article class="detail-panel">
+            <h2>@message.Subject</h2>
+            <dl class="details-list">
+                <dt>To</dt><dd>@message.ToName &lt;@message.ToEmail&gt;</dd>
+                <dt>Created</dt><dd>@message.CreatedAt.ToString("MMM d, yyyy h:mm tt")</dd>
+            </dl>
+            <pre class="email-preview">@message.Body</pre>
+        </article>
+    }
+    </div>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

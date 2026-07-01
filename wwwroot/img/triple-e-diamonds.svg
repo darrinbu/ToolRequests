@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 120" role="img" aria-labelledby="title desc">
+  <title id="title">Triple E Diamonds</title>
+  <desc id="desc">Three diamond shapes containing the letter E.</desc>
+  <defs>
+    <linearGradient id="diamondFill" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0f5fbb" />
+      <stop offset="1" stop-color="#073b78" />
+    </linearGradient>
+  </defs>
+  <g fill="url(#diamondFill)" stroke="#052f60" stroke-width="6">
+    <path d="M60 6 114 60 60 114 6 60Z" />
+    <path d="M180 6 234 60 180 114 126 60Z" />
+    <path d="M300 6 354 60 300 114 246 60Z" />
+  </g>
+  <g fill="#fff" font-family="Arial, Helvetica, sans-serif" font-size="62" font-weight="800" text-anchor="middle" dominant-baseline="central">
+    <text x="60" y="62">E</text>
+    <text x="180" y="62">E</text>
+    <text x="300" y="62">E</text>
+  </g>
+</svg>

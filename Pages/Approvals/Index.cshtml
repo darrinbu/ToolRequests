@@ -1,0 +1,96 @@
+@page
+@model ToolRequests.Pages.Approvals.IndexModel
+@using ToolRequests.Models
+@{
+    ViewData["Title"] = $"{Model.Role} Approvals";
+}
+
+<div class="page-heading">
+    <div>
+        <h1>@Model.Role Approvals</h1>
+        @if (Model.Role == ApprovalRole.Manager)
+        {
+            <p>Signed in as @Model.CurrentApproverName. Manager view shows all requests and marks the ones waiting for you.</p>
+        }
+        else
+        {
+            <p>Signed in as @Model.CurrentApproverName. Review requests waiting for this approver.</p>
+        }
+    </div>
+    <div class="role-tabs">
+        <a class="@(Model.Role == ApprovalRole.Supervisor ? "active" : "")" asp-route-role="Supervisor">Supervisor</a>
+        <a class="@(Model.Role == ApprovalRole.Manager ? "active" : "")" asp-route-role="Manager">Manager</a>
+        <a class="@(Model.Role == ApprovalRole.Operations ? "active" : "")" asp-route-role="Operations">Operations</a>
+        <a class="@(Model.Role == ApprovalRole.Maintenance ? "active" : "")" asp-route-role="Maintenance">Maintenance</a>
+        <a asp-page="/Account/Logout">Switch user</a>
+    </div>
+</div>
+
+@if (TempData["NotificationMessage"] is string notificationMessage)
+{
+    <div class="alert alert-success">@notificationMessage</div>
+}
+
+@if (TempData["NotificationWarning"] is string notificationWarning)
+{
+    <div class="alert alert-warning">@notificationWarning</div>
+}
+
+@if (Model.Requests.Count == 0)
+{
+    <section class="empty-state">
+        <h2>No approvals waiting</h2>
+        <p>This queue is clear.</p>
+    </section>
+}
+else
+{
+    <div class="approval-list">
+    @foreach (var request in Model.Requests)
+    {
+        var step = request.ApprovalSteps.FirstOrDefault(item => item.Role == Model.Role);
+        var currentStep = request.ApprovalSteps.FirstOrDefault(item => item.Decision == ApprovalDecision.Pending);
+        var canApprove = step is not null
+            && step.Decision == ApprovalDecision.Pending
+            && step.ApproverName == Model.CurrentApproverName
+            && currentStep?.Role == Model.Role;
+
+        <article class="approval-item @(canApprove ? "actionable" : "")">
+            <div>
+                <h2>#@request.Id - @request.ToolDescription</h2>
+                <p>@request.Department - @request.WorkCenterLocation - @request.DollarAmount.ToString("C") - due @request.DueDate.ToString("MMM d, yyyy")</p>
+                <p><strong>Status:</strong> @request.Status</p>
+                @if (canApprove)
+                {
+                    <span class="action-badge">Waiting for you</span>
+                }
+                else if (currentStep is not null)
+                {
+                    <p><strong>Current approver:</strong> @currentStep.ApproverName (@currentStep.Role)</p>
+                }
+                <p>@request.Explanation</p>
+                <a asp-page="/Requests/Details" asp-route-id="@request.Id">View full request</a>
+            </div>
+            @if (canApprove)
+            {
+                <form method="post" class="approval-actions">
+                    <input type="hidden" name="id" value="@request.Id" />
+                    <input type="hidden" name="role" value="@Model.Role" />
+                    <label class="form-label" for="Notes-@request.Id">Notes</label>
+                    <textarea class="form-control" id="Notes-@request.Id" name="Notes" rows="3"></textarea>
+                    <div>
+                        <button class="btn btn-outline-danger" asp-page-handler="Reject" type="submit">Reject</button>
+                        <button class="btn btn-success" asp-page-handler="Approve" type="submit">Approve</button>
+                    </div>
+                </form>
+            }
+            else
+            {
+                <div class="approval-readonly">
+                    <span>No action for this login</span>
+                </div>
+            }
+        </article>
+    }
+    </div>
+}

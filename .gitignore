@@ -1,0 +1,23 @@
+# Build output
+bin/
+obj/
+TestResults/
+
+# Local IDE/tooling state
+.vs/
+.vscode/
+
+# User/local configuration
+appsettings.Local.json
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Runtime data and uploads
+App_Data/Uploads/*
+!App_Data/Uploads/.gitkeep
+
+# OS files
+.DS_Store
+Thumbs.db

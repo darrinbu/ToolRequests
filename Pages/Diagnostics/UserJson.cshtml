@@ -1,0 +1,22 @@
+@page
+@model ToolRequests.Pages.Diagnostics.UserJsonModel
+@{
+    ViewData["Title"] = "User JSON Diagnostic";
+}
+
+<div class="page-heading">
+    <div>
+        <h1>User JSON Diagnostic</h1>
+        <p>Raw API object plus the app's parsed fields for a single user.</p>
+    </div>
+</div>
+
+<form method="get" class="form-panel compact-panel mb-3">
+    <label class="form-label" asp-for="Search">Search</label>
+    <input class="form-control" asp-for="Search" />
+    <div class="form-actions">
+        <button class="btn btn-primary" type="submit">Lookup</button>
+    </div>
+</form>
+
+<pre class="email-preview">@Model.Json</pre>
